@@ -16,7 +16,7 @@ The release version has one source of truth: `clozn/__init__.py`. The first publ
 
 3. Push the release commit to `main` and wait for CI. The recorded-demo workflow deploys GitHub Pages
    from the same commit.
-4. Verify the [recorded demo](https://bkawa-io.github.io/clozn/) in a fresh browser session.
+4. Verify the [recorded demo](https://bkawa-io.github.io/clozn/#/demo) in a fresh browser session.
 
 ## Publish 0.1.0
 

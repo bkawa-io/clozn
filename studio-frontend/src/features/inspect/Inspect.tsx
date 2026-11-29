@@ -1372,7 +1372,7 @@ function AnswerPane({
           )}
         </div>
       </header>
-      {peakPassage && !focusModel && (
+      {peakPassage && !focusModel && !lockedRange && (
         <button className="passage-spotlight" type="button"
           onClick={() => onExplore({ ...peakPassage.range, key: peakPassage.key })}
           title="This peak is at least 1.5 times the median measured passage and reaches 0.10 nats/token. Click to inspect the context.">
@@ -1383,7 +1383,7 @@ function AnswerPane({
           <strong>{peakPassage.range.text.trim()} <i aria-hidden="true">↗</i></strong>
         </button>
       )}
-      {!peakPassage && !focusModel && reader.measurement.completedSourceCount > 0 && passages.length > 1 && (
+      {!peakPassage && !focusModel && !lockedRange && reader.measurement.completedSourceCount > 0 && passages.length > 1 && (
         <p className="passage-scale-note">{heatCeilings.peak === 0
           ? `No measured ${lensLabel} in this answer.`
           : heatCeilings.peak < .1
@@ -1815,7 +1815,9 @@ function HeatmapPeek({
   const strongestSuppression = links.find((item) => item.delta < 0);
   const opposing = [strongestSupport, strongestSuppression].filter((item) => item !== undefined);
   const previewLinks = answerLens === "suppression" ? links.filter((item) => item.delta < 0)
-    : answerLens === "tension" ? [...opposing, ...links.filter((item) => !opposing.includes(item))] : links;
+    : answerLens === "tension" || pane === "answer"
+      ? [...opposing, ...links.filter((item) => !opposing.includes(item))]
+      : links;
   const lensLabel = answerLens === "influence"
     ? "overall effect"
     : answerLens === "tension" ? "context tension" : "suppression";
@@ -1835,14 +1837,14 @@ function HeatmapPeek({
         ? "Brighter phrases have stronger, balanced opposing effects on the same tokens. This is context tension, not a confidence score."
         : "Brighter phrases were pushed against more strongly by parts of the context. This shows negative pull, not model uncertainty.";
     return (
-      <aside className="heatmap-peek is-empty" aria-live="polite">
+      <aside className={`heatmap-peek is-empty pane-${pane}`} aria-live="polite">
         {key}
         <p>{explanation}</p>
       </aside>
     );
   }
   return (
-    <aside className="heatmap-peek" aria-live="polite">
+    <aside className={`heatmap-peek pane-${pane}`} aria-live="polite">
       {key}
       <div>
         <span className="eyebrow">{pane === "context" ? "Context span" : "Answer span"}</span>
@@ -1858,7 +1860,7 @@ function HeatmapPeek({
         </div>
       </div>
       <div>
-        <span className="eyebrow">Corresponding text</span>
+        <span className="eyebrow">{pane === "answer" ? "Strongest linked context" : "Most affected answer spans"}</span>
         {previewLinks.length ? (
           <ul>
             {previewLinks.slice(0, 3).map(({ key, text, delta }) => {
@@ -1943,12 +1945,14 @@ export function InspectReader({
   route,
   querySelection = contextInvestigationApi.query,
   initialAnswerLens = "tension",
+  showOverview = true,
   onOpenStability,
 }: {
   reader: ContextInvestigationReader;
   route: InspectRoute;
   querySelection?: typeof contextInvestigationApi.query;
   initialAnswerLens?: AnswerLens;
+  showOverview?: boolean;
   onOpenStability?: () => void;
 }) {
   const [hoveredRange, setHoveredRange] = useState<ActiveRange | undefined>();
@@ -2396,7 +2400,7 @@ export function InspectReader({
     <>
       <div
         ref={readingWorkspaceRef}
-        className={`inspect-reading-workspace${expandedPane ? " is-expanded" : ""}`}
+        className={`inspect-reading-workspace mobile-${mobilePane}${expandedPane ? " is-expanded" : ""}`}
         role={expandedPane ? "dialog" : undefined}
         aria-modal={expandedPane ? true : undefined}
         aria-label={expandedPane ? `Expanded ${expandedPane} heatmap` : undefined}
@@ -2431,16 +2435,18 @@ export function InspectReader({
           if (expandedPane) setExpandedPane("context");
         }}>Context</button>
       </div>
-      <SequenceOverview
-        reader={reader}
-        activeRanges={activeAnswerRanges}
-        directions={activeDirections}
-        answerLens={answerLens}
-        answerEntries={answerPassages}
-        answerScale={answerHeatCeilings}
-        onSelectContext={lockContextSource}
-        onSelectAnswer={exploreAnswer}
-      />
+      {showOverview && (
+        <SequenceOverview
+          reader={reader}
+          activeRanges={activeAnswerRanges}
+          directions={activeDirections}
+          answerLens={answerLens}
+          answerEntries={answerPassages}
+          answerScale={answerHeatCeilings}
+          onSelectContext={lockContextSource}
+          onSelectAnswer={exploreAnswer}
+        />
+      )}
       <AnswerLensToolbar lens={answerLens} onChange={setAnswerLens} exploring={Boolean(lockedRange)}
         onExplore={rankedPassages.length ? () => {
           const current = rankedPassages.findIndex((range) => rangesEqual(range, lockedRange));

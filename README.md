@@ -7,7 +7,7 @@ answer span's likelihood changes when context is removed.
 
 [![Clozn links influential context directly to the answer spans that depend on it](docs/assets/context-effects-hero.svg)](https://bkawa-io.github.io/clozn/)
 
-### [Try the interactive recorded demo →](https://bkawa-io.github.io/clozn/)
+### [Try the interactive recorded demo →](https://bkawa-io.github.io/clozn/#/demo)
 
 No model download or inference required.
 

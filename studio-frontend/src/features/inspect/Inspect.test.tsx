@@ -9,7 +9,7 @@ import { contextInvestigationApi } from "../../data/contextInvestigationClient";
 import type { ContextEffectsJob } from "../../data/contextInvestigationJobs";
 import type { ContextInteractionsJob } from "../../data/contextInteractions";
 import type { LeanContextJob } from "../../data/leanContext";
-import { InspectSurface, LeanContextPanel } from "./Inspect";
+import { InspectReader, InspectSurface, LeanContextPanel } from "./Inspect";
 
 const runId = "run_alpha";
 const answerRange = { answerStart: 3, answerEnd: 4 } as const;
@@ -1037,7 +1037,7 @@ describe("Inspect surface", () => {
     expect(cooler?.style.getPropertyValue("--heat-band")).toBe("2");
     expect(heated).toHaveAttribute("role", "button");
     fireEvent.mouseEnter(heated!);
-    expect(await screen.findByText("Corresponding text")).toBeInTheDocument();
+    expect(await screen.findByText("Most affected answer spans")).toBeInTheDocument();
     expect(screen.getByText("+0.42 Δ")).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Expand heatmap" })[0]);
@@ -1085,12 +1085,24 @@ describe("Inspect surface", () => {
     fireEvent.mouseEnter(phrase);
     const peek = await waitFor(() => {
       const element = view.container.querySelector<HTMLElement>(".heatmap-peek");
-      expect(element).toHaveTextContent("Corresponding text");
+      expect(element).toHaveTextContent("Strongest linked context");
       return element!;
     });
     expect(peek).toHaveTextContent("+0.42 support");
     expect(peek).toHaveTextContent("−0.21 suppression");
     expect(peek).toHaveTextContent("2 linked sources");
+  });
+
+  it("can omit the sequence overview for focused embedded demos", () => {
+    const view = render(<InspectReader
+      reader={readerFixture()}
+      route={{ surface: "inspect", runId }}
+      showOverview={false}
+    />);
+
+    expect(view.container.querySelector(".inspect-overview")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tension" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Answer" })).toBeInTheDocument();
   });
 
   it("bubbles the strongest supporting and suppressing context to the top after selecting an answer span", async () => {
@@ -1099,6 +1111,7 @@ describe("Inspect surface", () => {
     render(<InspectSurface route={{ surface: "inspect", runId, ...answerRange }} />);
 
     const panel = await screen.findByRole("complementary", { name: "Context competing around this answer span" });
+    expect(screen.queryByRole("button", { name: /Highest overall effect/ })).not.toBeInTheDocument();
     expect(within(panel).getByRole("heading", { name: "Top positive influence" })).toBeInTheDocument();
     expect(within(panel).getByRole("heading", { name: "Top negative influence" })).toBeInTheDocument();
     expect(within(panel).getByText("+0.42 Δ")).toBeInTheDocument();

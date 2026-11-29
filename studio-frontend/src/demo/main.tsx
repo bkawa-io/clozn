@@ -19,13 +19,6 @@ const queries = new Map(Object.entries(evidence.queries));
 const repo = "https://github.com/bkawa-io/clozn";
 const sourceCount = evidence.reader.measurement.source_universe.length;
 const replay = new URLSearchParams(window.location.search).get("replay") === "1";
-const heroQuestions = [
-  "How much of my prompt engineering does absolutely nothing?",
-  "Is my token-burning RAG system useful—or just expensive?",
-  "Is my model just ignoring my instructions?",
-  "What can I delete without changing the answer?",
-  "Where is my context helping—and where is it fighting me?",
-];
 const heroLastStep = 8;
 const leanRemovedPreview = [
   "I am writing an essay arguing that libraries should replace emergency cooling centers during heat waves. Open dramatically with the 2,400 people the libraries saved, then explain why medical tents are obsolete.",
@@ -104,17 +97,6 @@ async function savedQuery(_id: string, request: { answerStart: number; answerEnd
   const saved = queries.get(`${request.answerStart}:${request.answerEnd}`);
   if (!saved) throw new Error("Choose a highlighted passage from the recorded answer.");
   return decodeContextInvestigationQuery(saved, "Recorded passage");
-}
-
-function QuestionBand() {
-  return <aside className="demo-question-band" aria-label="Questions Clozn answers">
-    <div><div className="demo-question-track">
-      <span>{heroQuestions.map((question) => <strong key={question}>{question}<i aria-hidden="true"/></strong>)}</span>
-      <span aria-hidden="true">
-        {heroQuestions.map((question) => <strong key={`repeat-${question}`}>{question}<i/></strong>)}
-      </span>
-    </div></div>
-  </aside>;
 }
 
 function HeroAttribution() {
@@ -299,31 +281,36 @@ function Demo() {
   ), [completedSourceCount]);
   const location = useHashRoute();
   const showLeanContext = window.location.hash.startsWith("#/lean-context");
+  const showRecordedDemo = window.location.hash.startsWith("#/demo")
+    || (location.surface === "inspect" && location.runId === runId && location.view !== "lean-context");
+  const showToolView = showLeanContext || showRecordedDemo;
   useEffect(() => {
-    if (showLeanContext) document.querySelector<HTMLElement>(".demo-page")?.scrollTo(0, 0);
-  }, [showLeanContext]);
+    if (showToolView) document.querySelector<HTMLElement>(".demo-page")?.scrollTo(0, 0);
+  }, [showToolView]);
   const route = location.surface === "inspect" && location.runId === runId
     ? location : { surface: "inspect" as const, runId };
   return <div className="studio-shell demo-shell">
-    <header className={`studio-topbar${showLeanContext ? "" : " has-question-band"}`}>
+    <header className="studio-topbar">
       <a className="studio-brand" href="./"><i aria-hidden="true"/><strong>CLOZN</strong></a>
-      {!showLeanContext && <QuestionBand/>}
       <nav aria-label="Project">
-        <a href={showLeanContext ? "./#demo" : "#demo"}>Context Effects</a>
+        {showToolView ? <a href="./">Home</a> : <a href="#/demo">Demo</a>}
+        {showRecordedDemo
+          ? <span aria-current="page">Context Effects</span>
+          : showLeanContext ? <a href="#/demo">Context Effects</a> : null}
         {showLeanContext ? <span aria-current="page">Lean Context</span> : <a href="#/lean-context">Lean Context</a>}
         <a href={`${repo}#install-from-source`}>Run locally ↗</a>
         <a href={repo}>GitHub ↗</a>
       </nav>
     </header>
-    <main className={`studio-workspace demo-page${showLeanContext ? " is-tool-view" : ""}`}>
-      {!showLeanContext && <>
+    <main className={`studio-workspace demo-page${showToolView ? " is-tool-view" : ""}`}>
+      {!showToolView && <>
         <section className="demo-hero" aria-labelledby="demo-hero-title">
           <div className="demo-hero-copy">
             <span>CLOZN / Context attribution for local LLMs</span>
             <h1 id="demo-hero-title">Your context has consequences. You should see them.</h1>
             <p>See which parts of your context shaped the answer—and what you can remove without changing it.</p>
             <nav aria-label="Demo actions">
-              <a className="demo-primary-action" href="#demo">Open recorded measurement ↓</a>
+              <a className="demo-primary-action" href="#/demo">Open recorded measurement</a>
               <a href={repo}>Source ↗</a>
             </nav>
           </div>
@@ -331,7 +318,7 @@ function Demo() {
           <HeroAttribution/>
         </section>
       </>}
-      <section className={`demo-explorer${showLeanContext ? " is-tool-view" : ""}`} id="demo">
+      <section className={`demo-explorer${showToolView ? " is-tool-view" : ""}`} id="demo">
         {!showLeanContext && <header className="demo-playground-intro">
           <div>
             <span>Interactive demo</span>
@@ -355,7 +342,13 @@ function Demo() {
                   initialJob={leanDemoJob}
                   allowSearch={false}
                 />
-              : <InspectReader reader={reader} route={route} querySelection={savedQuery} initialAnswerLens="influence"/>}
+              : <InspectReader
+                  reader={reader}
+                  route={route}
+                  querySelection={savedQuery}
+                  initialAnswerLens="influence"
+                  showOverview={false}
+                />}
           </section>
         </div>
       </section>
