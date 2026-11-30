@@ -618,6 +618,7 @@
   .effects-search-config { min-width: 0; }
   .inspect-pane-switch { display: flex; }
   .inspect-reading-workspace { display: flex; flex-direction: column; }
+  .inspect-reading-workspace > .heatmap-peek.is-preview { display: none; }
   .inspect-reading-workspace > .heatmap-peek:not(.is-empty) { order: 1; border-top: 0; border-bottom: var(--component-seam); animation: influence-focus-enter 150ms var(--ease-instrument); }
   .inspect-reading-workspace.mobile-context > .heatmap-peek:not(.is-empty).pane-answer,
   .inspect-reading-workspace.mobile-answer > .heatmap-peek:not(.is-empty).pane-context { display: none; }

@@ -1039,6 +1039,7 @@ describe("Inspect surface", () => {
     fireEvent.mouseEnter(heated!);
     expect(await screen.findByText("Most affected answer spans")).toBeInTheDocument();
     expect(screen.getByText("+0.42 Δ")).toBeInTheDocument();
+    expect(view.container.querySelector(".heatmap-peek")).toHaveClass("is-preview");
 
     fireEvent.click(screen.getAllByRole("button", { name: "Expand heatmap" })[0]);
     expect(view.container.querySelector(".inspect-reader")).toHaveClass("is-expanded-context");
@@ -1098,11 +1099,14 @@ describe("Inspect surface", () => {
       reader={readerFixture()}
       route={{ surface: "inspect", runId }}
       showOverview={false}
+      enableHoverPreview={false}
     />);
 
     expect(view.container.querySelector(".inspect-overview")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tension" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Answer" })).toBeInTheDocument();
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Hi 🌕!; 2 measured relationships" }));
+    expect(view.container.querySelector(".heatmap-peek")).toHaveClass("is-empty");
   });
 
   it("bubbles the strongest supporting and suppressing context to the top after selecting an answer span", async () => {
@@ -1111,6 +1115,7 @@ describe("Inspect surface", () => {
     render(<InspectSurface route={{ surface: "inspect", runId, ...answerRange }} />);
 
     const panel = await screen.findByRole("complementary", { name: "Context competing around this answer span" });
+    expect(document.querySelector(".heatmap-peek")).toHaveClass("is-locked");
     expect(screen.queryByRole("button", { name: /Highest overall effect/ })).not.toBeInTheDocument();
     expect(within(panel).getByRole("heading", { name: "Top positive influence" })).toBeInTheDocument();
     expect(within(panel).getByRole("heading", { name: "Top negative influence" })).toBeInTheDocument();

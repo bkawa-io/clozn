@@ -1773,6 +1773,7 @@ function HeatmapPeek({
   range,
   answerLens,
   expanded = false,
+  locked = false,
 }: {
   reader: ContextInvestigationReader;
   pane: MobilePane;
@@ -1780,6 +1781,7 @@ function HeatmapPeek({
   range?: ActiveRange;
   answerLens: AnswerLens;
   expanded?: boolean;
+  locked?: boolean;
 }) {
   const sourceById = useMemo(
     () => new Map(reader.sources.map((source) => [source.sourceId, source])),
@@ -1837,14 +1839,14 @@ function HeatmapPeek({
         ? "Brighter phrases have stronger, balanced opposing effects on the same tokens. This is context tension, not a confidence score."
         : "Brighter phrases were pushed against more strongly by parts of the context. This shows negative pull, not model uncertainty.";
     return (
-      <aside className={`heatmap-peek is-empty pane-${pane}`} aria-live="polite">
+      <aside className={`heatmap-peek is-empty pane-${pane} is-preview`} aria-live="polite">
         {key}
         <p>{explanation}</p>
       </aside>
     );
   }
   return (
-    <aside className={`heatmap-peek pane-${pane}`} aria-live="polite">
+    <aside className={`heatmap-peek pane-${pane} ${locked ? "is-locked" : "is-preview"}`} aria-live="polite">
       {key}
       <div>
         <span className="eyebrow">{pane === "context" ? "Context span" : "Answer span"}</span>
@@ -1946,6 +1948,7 @@ export function InspectReader({
   querySelection = contextInvestigationApi.query,
   initialAnswerLens = "tension",
   showOverview = true,
+  enableHoverPreview = true,
   onOpenStability,
 }: {
   reader: ContextInvestigationReader;
@@ -1953,6 +1956,7 @@ export function InspectReader({
   querySelection?: typeof contextInvestigationApi.query;
   initialAnswerLens?: AnswerLens;
   showOverview?: boolean;
+  enableHoverPreview?: boolean;
   onOpenStability?: () => void;
 }) {
   const [hoveredRange, setHoveredRange] = useState<ActiveRange | undefined>();
@@ -2239,6 +2243,7 @@ export function InspectReader({
     setHoveredSourceId(undefined);
     setHoveredRange(range);
   }, [cancelHoverClear, lockedRange]);
+  const ignorePreview = useCallback(() => undefined, []);
 
   const lockContextSource = useCallback((sourceId: string) => {
     if (selectionOrigin === "context" && focusedSourceId === sourceId) {
@@ -2476,7 +2481,7 @@ export function InspectReader({
             expanded={expandedPane === "context"}
             maxInfluence={maxSourceInfluence}
             onFocusSource={lockContextSource}
-            onPreviewSource={previewContextSource}
+            onPreviewSource={enableHoverPreview ? previewContextSource : ignorePreview}
             onToggleExpanded={() => {
               setHoveredSourceId(undefined);
               setHoveredRange(undefined);
@@ -2524,7 +2529,7 @@ export function InspectReader({
             expanded={expandedPane === "answer"}
             lens={answerLens}
             heatCeilings={answerHeatCeilings}
-            onPreview={previewAnswerRange}
+            onPreview={enableHoverPreview ? previewAnswerRange : ignorePreview}
             onLock={(range) => {
               setSelectionOrigin("answer");
               if (lockedRange && rangesIntersect(lockedRange, range)) clearSelection();
@@ -2554,6 +2559,7 @@ export function InspectReader({
         range={peekRange}
         answerLens={answerLens}
         expanded={Boolean(expandedPane)}
+        locked={Boolean(lockedRange)}
       />
       </div>
       {route.answerStart !== undefined && !lockedRange && (
